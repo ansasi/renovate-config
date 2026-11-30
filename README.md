@@ -280,9 +280,13 @@ Two settings on undated images make the wait hold:
 - `rebaseWhen: "conflicted"`: a rebase pushes a new commit and restarts the wait, so the branch
   is only rebased on a conflict.
 
-Renovate never merges in the run that pushed a commit, and the workflow sets the status before
-Renovate runs, so a PR can't be merged before its status exists. If the status step fails, the
-workflow stops before Renovate runs. In a grouped PR, Renovate automerges only when every update
+Renovate restarts a repository in the same run after it automerges a branch, so a PR it opened
+minutes earlier can be merged before the next run sets its status (homelab #437, 2026-11-27).
+Every repo with undated images therefore needs the `undated hold` workflow
+(`.github/workflows/undated-hold.yaml` in homelab and docker_containers): on every new commit of
+an `undated` PR it sets `undated-age` to pending at once, and while it runs it is itself a
+pending check. If the status step in ansasi/.github fails, that workflow stops before Renovate
+runs. In a grouped PR, Renovate automerges only when every update
 in it may be automerged. The PR body says which: "Automerge: Enabled" or "Disabled by config".
 The status shows on PRs left for review too, so it tells you when their week is up. To merge one
 sooner (an urgent fix), merge it by hand. In a repo whose merges don't deploy by themselves
