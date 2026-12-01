@@ -266,7 +266,8 @@ automerged**: they are merged by hand. The rule matches any image whose name sta
 registry host other than Docker Hub's (`docker.io`, `index.docker.io`, `registry-1.docker.io`).
 
 **Prefer Docker Hub.** Many projects publish the same image on Docker Hub, which gives Renovate
-the release date: those updates wait 7 days and automerge like any other. Use it when:
+the release date: those updates wait 7 days and automerge like any other, and an image that stops
+getting releases shows up as abandoned in the Dependency Dashboard. Use it when:
 
 - the tag you deploy has the **same digest** on both registries (compare
   `docker buildx imagetools inspect <image>:<tag>` on each, or the registries' APIs), and
@@ -328,8 +329,9 @@ Set in `default.json`:
   PRs to be up to date before merging; with that rule on, automerge would wait for a rebase.
 - **`vulnerabilityAlerts`** add the `security` label; Renovate's defaults already skip the
   wait and the schedule for them ([Urgent security fixes](#urgent-security-fixes)).
-- **`abandonments:recommended`.** Packages with no release for a year are flagged as abandoned
-  in the Dependency Dashboard.
+- **`abandonments:recommended`.** Packages with no release for a year are listed under
+  *Abandoned Dependencies* in the Dependency Dashboard. It needs release dates, so undated
+  images (GHCR, Quay…) are never listed: another reason to prefer Docker Hub.
 - **`:configMigration`.** When a repo's own Renovate config uses outdated options, Renovate
   opens a PR to update it.
 - **`helpers:pinGitHubActionDigestsToSemver`.** GitHub Actions are pinned to a digest, and the
