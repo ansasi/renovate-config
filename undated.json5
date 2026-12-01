@@ -1,11 +1,12 @@
-// Images without a release date (GHCR, Quay, lscr.io...): the 7-day wait counts from the PR.
+// Images without a release date (GHCR, Quay, lscr.io...): `undated` PR, merged by hand.
 // Docker Hub images with 1,000+ tags also lack dates: they wait in the Dependency Dashboard.
 // See README.md.
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // Extend after autoMerge.json5.
   packageRules: [
     {
-      description: "Images outside Docker Hub have no release date: 7-day wait from the PR (undated-age check)",
+      description: "Images outside Docker Hub have no release date: undated label, merged by hand",
       matchDatasources: ["docker"],
       // A registry host in front of the image (ghcr.io/..., quay.io/...), except Docker Hub's own hosts.
       matchPackageNames: [
@@ -13,11 +14,7 @@
         "!/^(docker\\.io|index\\.docker\\.io|registry-1\\.docker\\.io)\\//",
       ],
       addLabels: ["undated"],
-      // Only holds it 7 days; other rules decide if it may automerge. Renovate merges itself:
-      // GitHub's auto-merge would ignore `undated-age` (not a required check).
-      platformAutomerge: false,
-      // A rebase restarts the wait.
-      rebaseWhen: "conflicted",
+      automerge: false,
     },
     {
       description: "Docker Hub images without a release date (1,000+ tags): hold in the Dependency Dashboard",

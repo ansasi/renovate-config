@@ -36,7 +36,7 @@ passes here also loads there.
 | `databases.json5` | Stricter policy for database images, always in a PR of their own, see below |
 | `calver.json5` | Never automerges date versions (`2026.02.07`, `20260207`…) or image tags that aren't standard versions (`latest`, `-beta`, hashes…), see below |
 | `supplyChain.json5` | npm, PyPI, crates.io and Go: the 7-day wait also for indirect dependencies, and no update without a release date, see below |
-| `undated.json5` | Images from registries without release dates (GHCR, Quay…): the 7-day wait counts from the PR, see [Undated images](#undated-images) |
+| `undated.json5` | Images from registries without release dates (GHCR, Quay…): an `undated` PR, merged by hand, see [Undated images](#undated-images) |
 | `kubernetes.json5` | File patterns for the `kubernetes`, `argocd` and `flux` managers |
 | `annotated.json5` | Updates any version that has a `# renovate:` comment above it, see below |
 | `.renovaterc.json5` | Renovate config for this repo itself (not a preset) |
@@ -46,8 +46,7 @@ passes here also loads there.
 Minor, patch and digest updates are automerged once they are 7 days old
 ([Release age](#release-age-7-days)). Majors, 0.x minors, most database minors
 ([Databases](#databases)) and date versions ([CalVer](#date-versions-calver)) get a PR that
-is merged by hand. [Undated images](#undated-images) follow the same rules, with the 7 days
-counted from their PR.
+is merged by hand, and so are [undated images](#undated-images).
 
 Automerged updates go through a PR that GitHub merges once the required checks pass
 (`:automergePr`). Renovate can also push straight to the base branch without a PR
@@ -262,42 +261,25 @@ package and npm/PyPI install scripts run there, with the CI secrets.
 
 Images from a registry other than Docker Hub (`ghcr.io/…`, `quay.io/…`, `lscr.io/…`,
 including Helm charts stored as OCI images) have no release date, so the 7-day wait can't hold
-them on it. They are raised as soon as they appear, with the `undated` label, and the wait is
-counted from the PR instead:
+them. They are raised as soon as they appear, with the `undated` label, and are **never
+automerged**: they are merged by hand. The rule matches any image whose name starts with a
+registry host other than Docker Hub's (`docker.io`, `index.docker.io`, `registry-1.docker.io`).
 
-- **Renovate's rules decide, as for any update:** majors, 0.x minors, date versions
-  (`calver`), most database minors and any repo rule with `automerge: false` stay PRs for
-  review. Patches, minors and digests that may be automerged wait for the next point.
-- **The 7 days:** the Renovate workflow in [`ansasi/.github`](https://github.com/ansasi/.github)
-  sets a commit status, `undated-age`, on every open `undated` PR before each run: `pending`
-  until the newest commit on the branch is 7 days old, then `success`. Renovate merges only
-  when every check is green. A newer version pushes a new commit, so the wait starts again.
+**Prefer Docker Hub.** Many projects publish the same image on Docker Hub, which gives Renovate
+the release date: those updates wait 7 days and automerge like any other. Use it when:
 
-Two settings on undated images make the wait hold:
+- the tag you deploy has the **same digest** on both registries (compare
+  `docker buildx imagetools inspect <image>:<tag>` on each, or the registries' APIs), and
+- the Docker Hub repository has **fewer than about 1,000 tags**, or it gets no dates either
+  ([Docker Hub with many tags](#only-with-a-release-date)).
 
-- `platformAutomerge: false`: Renovate merges the PR itself. GitHub's auto-merge only waits for
-  the *required* checks, and `undated-age` isn't one.
-- `rebaseWhen: "conflicted"`: a rebase pushes a new commit and restarts the wait, so the branch
-  is only rebased on a conflict.
+Some projects tag differently on Docker Hub (Open WebUI: `0.12.5` there, `v0.12.5` on GHCR).
+Keep the original registry when the image's own tooling expects it (Nextcloud AIO's
+mastercontainer).
 
-Renovate restarts a repository in the same run after it automerges a branch, so a PR it opened
-minutes earlier can be merged before the next run sets its status (homelab #437, 2026-11-27).
-Every repo with undated images therefore needs the `undated hold` workflow
-(`.github/workflows/undated-hold.yaml` in homelab and docker_containers): on every new commit of
-an `undated` PR it sets `undated-age` to pending at once, and while it runs it is itself a
-pending check. If the status step in ansasi/.github fails, that workflow stops before Renovate
-runs. In a grouped PR, Renovate automerges only when every update
-in it may be automerged. The PR body says which: "Automerge: Enabled" or "Disabled by config".
-The status shows on PRs left for review too, so it tells you when their week is up. To merge one
-sooner (an urgent fix), merge it by hand. In a repo whose merges don't deploy by themselves
-(Ansible, Compose stacks), a merged update waits for the next deploy.
-
-Many projects publish the same image on Docker Hub too. Compare the digests of a tag on both
-registries: when they are equal, switching the image to Docker Hub gives the wait from the real
-release date. The `undated` rule matches any image whose name starts with a registry host other
-than Docker Hub's (`docker.io`, `index.docker.io`, `registry-1.docker.io`).
-
-To keep an undated image for review, give it `automerge: false` in the repo's own rules.
+An earlier design automerged undated PRs 7 days after their PR, with a commit status set by the
+Renovate workflow. It was dropped on 2026-12-01 and is written up in
+[docs/undated-status-gate.md](docs/undated-status-gate.md) in case it is needed again.
 
 ## 0.x versions
 
@@ -338,8 +320,8 @@ Set in `default.json`:
 - **`minimumReleaseAgeBehaviour: timestamp-optional`.** Since Renovate 42, an update without a
   release date never passes `minimumReleaseAge` and is held forever. GHCR, Quay and ECR don't
   publish release dates, so without this setting their images would never update. The
-  downside: those images skip the 7-day wait on their release date, so it is counted from
-  their PR instead ([Undated images](#undated-images)). Package registries are the exception, see
+  downside: those images skip the 7-day wait, so they are never automerged
+  ([Undated images](#undated-images)). Package registries are the exception, see
   [above](#package-registries).
 - **`rebaseWhen: conflicted`.** A PR is only rebased when it conflicts with the base branch,
   not every time the base branch moves: fewer CI runs. The repos' base branches don't require
