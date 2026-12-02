@@ -32,7 +32,7 @@ passes here also loads there.
 | `releaseAge.json5` | Every update waits until the new version is 7 days old, see [Release age](#release-age-7-days) |
 | `autoMerge.json5` | Automerges minor, patch and digest updates, except 0.x minors, see [Automerge](#automerge) |
 | `labels.json5` | Adds a `type/<update type>` label (`type/major` for 0.x minors) |
-| `semanticCommits.json5` | Conventional commit messages and scopes (`container`, `helm`, `github-action`…) |
+| `semanticCommits.json5` | Conventional commit messages and scopes (`container`, `helm`, `github-action`…); majors and 0.x minors get the breaking `!` |
 | `databases.json5` | Stricter policy for database images, always in a PR of their own, see below |
 | `calver.json5` | Never automerges date versions (`2026.02.07`, `20260207`…) or image tags that aren't standard versions (`latest`, `-beta`, hashes…), see below |
 | `supplyChain.json5` | npm, PyPI, crates.io and Go: the 7-day wait also for indirect dependencies, and no update without a release date, see below |
@@ -285,7 +285,8 @@ Renovate workflow. It was dropped on 2026-12-01 and is written up in
 ## 0.x versions
 
 Under SemVer, anything below 1.0 can break at any time, so `0.4 → 0.5` is really a major
-update. 0.x minor updates are not automerged and get the `type/major` label. 0.x patches
+update. 0.x minor updates are not automerged, get the `type/major` label and a breaking `!`
+in the PR title (`feat(container)!: update image foo (0.4.2 → 0.5.0)`). 0.x patches
 (`0.4.1 → 0.4.2`) are still automerged.
 
 ## Annotated versions
