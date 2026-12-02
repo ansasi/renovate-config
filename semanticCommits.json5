@@ -13,6 +13,12 @@
       commitMessageExtra: "({{currentVersion}} → {{newVersion}})",
     },
     {
+      description: "0.x minors can break things: mark them breaking (!) like a major",
+      matchUpdateTypes: ["minor"],
+      matchCurrentVersion: "/^v?0\\./",
+      commitMessagePrefix: "{{semanticCommitType}}({{semanticCommitScope}})!:",
+    },
+    {
       matchUpdateTypes: ["patch"],
       semanticCommitType: "fix",
       commitMessageExtra: "({{currentVersion}} → {{newVersion}})",
