@@ -20,7 +20,9 @@
     ":disableRateLimiting",
     ":timezone(Europe/Madrid)"
   ],
-  "dependencyDashboardTitle": "Renovate Dashboard 🤖🛠️",
+  "dependencyDashboard": {
+    "title": "Renovate Dashboard 🤖🛠️"
+  },
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "rebaseWhen": "conflicted",
   "vulnerabilityAlerts": {
